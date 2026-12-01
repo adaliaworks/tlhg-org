@@ -173,8 +173,9 @@ h1 {
   gap: 16px;
   align-items: flex-start;
 }
-.verdict.is-miss { background: var(--critical-wash); border: 1px solid var(--critical); }
-.verdict.is-hit  { background: var(--good-wash);     border: 1px solid var(--good); }
+.verdict.is-miss   { background: var(--critical-wash); border: 1px solid var(--critical); }
+.verdict.is-hit    { background: var(--good-wash);     border: 1px solid var(--good); }
+.verdict.is-breach { background: var(--critical-wash); border: 2px solid var(--gr-df); }
 .verdict-icon {
   flex: 0 0 auto;
   width: 26px; height: 26px;
@@ -184,8 +185,9 @@ h1 {
   color: #fff;
   margin-top: 1px;
 }
-.is-miss .verdict-icon { background: var(--gr-c); }
-.is-hit  .verdict-icon { background: var(--good); }
+.is-miss .verdict-icon   { background: var(--gr-c); }
+.is-hit  .verdict-icon   { background: var(--good); }
+.is-breach .verdict-icon { background: var(--gr-df); }
 .verdict h2 {
   font-family: var(--sans);
   font-size: 17px;
@@ -193,8 +195,9 @@ h1 {
   margin: 0 0 4px;
   letter-spacing: -0.005em;
 }
-.is-miss h2 { color: var(--critical); }
-.is-hit  h2 { color: var(--good-ink); }
+.is-miss h2   { color: var(--critical); }
+.is-hit  h2   { color: var(--good-ink); }
+.is-breach h2 { color: var(--gr-df); }
 .verdict p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
 .verdict p + p { margin-top: 7px; }
 .verdict .num { font-family: var(--mono); font-weight: 600; color: var(--ink); }
@@ -235,6 +238,7 @@ h1 {
 .mix .c-a { color: var(--gr-a); }
 .mix .c-b { color: var(--gr-b); }
 .mix .c-c { color: var(--gr-c); }
+.mix .c-df { color: var(--gr-df); }
 
 /* ---------- sections ---------- */
 section { display: flex; flex-direction: column; gap: 14px; }
@@ -277,6 +281,7 @@ td.num, th.num { font-family: var(--mono); font-variant-numeric: tabular-nums; f
 }
 .thin { color: var(--ink-muted); }
 .risk { color: var(--critical); font-weight: 600; }
+.breach { color: var(--gr-df); font-weight: 700; }
 
 /* ---------- charts ---------- */
 .card {
@@ -407,7 +412,7 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
   <header>
     <p class="eyebrow" id="eyebrow">Caldwell Academy &middot; Grades and driving hours</p>
     <h1>Gus's Weekly Tracker</h1>
-    <p class="dek">Weekly reading of the seven graded courses that count toward GPA, scored on Caldwell's own ten-point scale with one extra quality point for each Honors course. The reward settles on the quarter's final grades, so each week shows whether Gus is on track for it.</p>
+    <p class="dek">Weekly reading of the seven graded courses that count toward GPA, scored on Caldwell's own ten-point scale with one extra quality point for each Honors course. The reward settles on the quarter's final grades, so each week shows whether Gus is on track for it. A D or F is a separate and harder line: it is called out the week it appears, whatever else the week looks like.</p>
     <p class="meta">
       <span>Read from the <b>Veracross parent portal</b></span>
       <span><span id="m-weeklab">Latest week</span>: <b id="m-week"></b></span>
@@ -481,7 +486,7 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 
   <section>
     <h2 class="sec">Letter counts by week</h2>
-    <p class="sec-note">Seven courses, sorted into base letters. A+, A and A&minus; all count as one A. A C at the quarter's close ends the reward, so that segment is called out in red.</p>
+    <p class="sec-note">Seven courses, sorted into base letters. A+, A and A&minus; all count as one A. A C at the quarter's close ends the reward, so that segment is called out in red, and the darker D and F segment is the zero tolerance line.</p>
     <div class="card" id="card-counts">
       <ul class="legend" id="legend-counts"></ul>
       <div id="chart-counts"></div>
@@ -503,6 +508,7 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
             <th scope="col" class="num">A's</th>
             <th scope="col" class="num">B's</th>
             <th scope="col" class="num">C's</th>
+            <th scope="col" class="num">D/F</th>
             <th scope="col">Status</th>
           </tr>
         </thead>
@@ -563,6 +569,7 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
     <p>Raw GPA is the straight average of the seven courses' quality points. Weighted GPA adds the Honors bump, which comes to <code id="m-bumpmath"></code> across this course load. <b>Team Sports</b> and <b>Advisory&#8209;Siena</b> are left out of both figures.</p>
     <p>The driving figures come from the Driving Time form log and count cumulative minutes as of each week. Each week's projection divides that week's logged minutes by the days since <code id="m-drivestart"></code> to get a pace, then carries that pace forward until each requirement is met. The later of the two dates is the eligibility date, since both have to be satisfied. The <code id="m-drivetarget"></code> target date is inferred from the ledger's own countdown and is worth confirming.</p>
   <p>Letter counts roll plus and minus into the base letter, so an A+, an A and an A&minus; all count as one A each. The reward test is all A's and B's with no C, settled on each quarter's <b>final</b> grades. A week's reading is a progress signal toward that, so an open quarter says on track or off track. Once a quarter closes, the selector above shows its report-card grades and says earned or not earned.</p>
+  <p><b>Zero tolerance for D's and F's.</b> A D or F is treated as a hard line on its own, separate from the reward test. Any week a course reads a D or F, this page leads with it and the weekly run reports it straight away rather than waiting for the quarter to close. The reward itself still settles on the final grades, so a course brought back up to a B&minus; or better before the close counts as recovered.</p>
   </div>
 
 </div>
@@ -792,17 +799,23 @@ document.getElementById("t-wtd-note").textContent =
 
 const mix = document.getElementById("t-mix");
 mix.textContent = "";
-[["A", "c-a"], ["B", "c-b"], ["C", "c-c"]].forEach(([g, cls]) => {
-  const s = document.createElement("span");
-  s.innerHTML = '<span class="' + cls + '">' + cur.counts[g] + '</span><em>' + g + "</em>";
-  mix.appendChild(s);
-});
-document.getElementById("t-mix-note").textContent = cur.isFinal
-  ? (cur.ok ? "Every course finished at a B or better."
-            : (cur.counts.C === 1 ? "One course finished below a B." : cur.counts.C + " courses finished below a B."))
-  : (cur.ok ? "Every course is at a B or better."
-            : (cur.counts.C === 1 ? "One course below a B puts the quarter off track."
-                                  : cur.counts.C + " courses below a B put the quarter off track."));
+[["A", "c-a", "A"], ["B", "c-b", "B"], ["C", "c-c", "C"]]
+  .concat(cur.counts.DF ? [["DF", "c-df", "D/F"]] : [])
+  .forEach(([g, cls, label]) => {
+    const sp = document.createElement("span");
+    sp.innerHTML = '<span class="' + cls + '">' + cur.counts[g] + '</span><em>' + label + "</em>";
+    mix.appendChild(sp);
+  });
+const belowB = cur.counts.C + cur.counts.DF;
+const plural = (n, one, many) => n === 1 ? one : many;
+document.getElementById("t-mix-note").textContent =
+  cur.counts.DF
+    ? cur.counts.DF + " " + plural(cur.counts.DF, "course", "courses") + " at a D or F. Zero tolerance applies to that on its own."
+    : cur.ok
+      ? (cur.isFinal ? "Every course finished at a B or better." : "Every course is at a B or better.")
+      : belowB + " " + plural(belowB, "course", "courses") +
+        (cur.isFinal ? " finished below a B."
+                     : " below a B " + plural(belowB, "puts", "put") + " the quarter off track.");
 
 /* ---------------- verdict ---------------- */
 const vEl = document.getElementById("verdict");
@@ -811,7 +824,30 @@ document.getElementById("verdict-action").innerHTML = "";
 const below = cur.rows.filter(r => ["C", "D", "F"].includes(base(r.letter)))
                       .sort((a, b) => a.reachGap - b.reachGap);
 
-if (cur.isFinal) {
+if (cur.counts.DF) {
+  /* Zero tolerance: a D or F outranks every other verdict, weekly or settled. */
+  vEl.classList.add("is-breach");
+  document.getElementById("verdict-icon").textContent = "!";
+  const df = cur.rows.filter(r => ["D", "F"].includes(base(r.letter)))
+                     .sort((a, b) => a.pts - b.pts);
+  const worst = df[0];
+  const names = df.map(r => r.c.name + ' at a ' + r.letter + ' (' + fmt2(r.pct) + '%)').join(" and ");
+  document.getElementById("verdict-head").textContent = cur.isFinal
+    ? "Quarter " + activeQ + " closed with a " + worst.letter + ", so zero tolerance was breached"
+    : "Zero tolerance \u2014 " + worst.c.name + " is at a " + worst.letter;
+  document.getElementById("verdict-body").innerHTML = names + "." +
+    (cur.isFinal
+      ? ' The quarter closed there, so this is a settled breach of the no D or F rule, and the reward is not earned.'
+      : ' A D or F is a hard line in its own right, separate from the reward, and it is called out the week it appears.' +
+        ' The reward itself still settles on the quarter\'s final grades, so there is time to bring this up before the close.');
+  const cMin = SCALE.find(s => s.letter === "C-").min;
+  const bMin = SCALE.find(s => s.letter === "B-").min;
+  document.getElementById("verdict-action").innerHTML =
+    'Clearing ' + worst.c.name + '\'s ' + worst.letter + ' takes <span class="num">' + fmt2(cMin) +
+    '%</span> for a C&minus;, a climb of <span class="num">' + fmt2(cMin - worst.pct) + '</span> points. ' +
+    'Getting it back to reward standing takes <span class="num">' + fmt2(bMin) +
+    '%</span> for a B&minus;, a climb of <span class="num">' + fmt2(bMin - worst.pct) + '</span> points.';
+} else if (cur.isFinal) {
   /* ---- a closed quarter: the report card settles it ---- */
   vEl.classList.add(cur.ok ? "is-hit" : "is-miss");
   document.getElementById("verdict-icon").textContent = cur.ok ? "\u2713" : "!";
@@ -905,11 +941,14 @@ QDATA.forEach(d => {
     '<td class="num">' + d.counts.A + '</td>' +
     '<td class="num">' + d.counts.B + '</td>' +
     '<td class="num' + (d.counts.C ? ' risk' : '') + '">' + d.counts.C + '</td>' +
-    '<td>' + (d.isFinal
-        ? (d.ok ? '<span style="color:var(--good-ink);font-weight:600">Earned</span>'
-                : '<span class="risk">Not earned</span>')
-        : (d.ok ? '<span style="color:var(--good-ink);font-weight:600">On track</span>'
-                : '<span class="risk">Off track</span>')) + '</td>';
+    '<td class="num' + (d.counts.DF ? ' breach' : '') + '">' + d.counts.DF + '</td>' +
+    '<td>' + (d.counts.DF
+        ? '<span class="breach">' + (d.isFinal ? 'D or F at close' : 'D or F') + '</span>'
+        : d.isFinal
+          ? (d.ok ? '<span style="color:var(--good-ink);font-weight:600">Earned</span>'
+                  : '<span class="risk">Not earned</span>')
+          : (d.ok ? '<span style="color:var(--good-ink);font-weight:600">On track</span>'
+                  : '<span class="risk">Off track</span>')) + '</td>';
   lb.appendChild(tr);
 });
 
