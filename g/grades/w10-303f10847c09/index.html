@@ -316,6 +316,19 @@ td.num, th.num { font-family: var(--mono); font-variant-numeric: tabular-nums; f
 .cons-card.is-off .cons-state { color: var(--ink-muted); }
 @media (max-width: 860px) { .cons-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .cons-grid { grid-template-columns: 1fr; } }
+#cons-tabs { margin: 0; }
+#cons-pane-history th, #cons-pane-history td { text-align: left; }
+#cons-pane-history th.num, #cons-pane-history td.num { text-align: right; }
+#cons-pane-history table { min-width: 520px; }
+.cons-hist-name { font-weight: 500; }
+.cons-hist-sub { display: block; font-size: 12px; color: var(--ink-muted); font-weight: 400; }
+tr.cons-done td { color: var(--ink-muted); }
+.cons-pill {
+  display: inline-block; font-family: var(--mono); font-size: 11.5px;
+  font-weight: 600; padding: 2px 8px; border-radius: 4px;
+}
+.cons-pill.on  { background: var(--gr-df); color: var(--on-df); }
+.cons-pill.off { background: var(--surface-sunk); color: var(--ink-muted); border: 1px solid var(--rule); }
 
 /* ---------- charts ---------- */
 .card {
@@ -553,8 +566,29 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 
   <section>
     <h2 class="sec">Active consequences</h2>
+    <div class="qbar" role="tablist" aria-label="Consequences view" id="cons-tabs">
+      <button type="button" class="qtab" role="tab" data-pane="current" aria-selected="true">Current</button>
+      <button type="button" class="qtab" role="tab" data-pane="history" aria-selected="false">History</button>
+    </div>
     <p class="sec-note" id="cons-note"></p>
-    <div class="cons-grid" id="cons-grid"></div>
+    <div id="cons-pane-current">
+      <div class="cons-grid" id="cons-grid"></div>
+    </div>
+    <div id="cons-pane-history" hidden>
+      <div class="scroller">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Consequence</th>
+              <th scope="col">Dates</th>
+              <th scope="col" class="num">Days</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody id="cons-hist-body"></tbody>
+        </table>
+      </div>
+    </div>
   </section>
 
   <section>
@@ -674,19 +708,30 @@ const FINALS = [
     pct: { hist: 93, lit: 93, rhet: 86, alg: 73, chem: 84, span: 70, sptmd: 97 } }
 ];
 
-/* ---- Active consequences. Edit this list as they change.
-   `until` is the day the consequence LIFTS. A card reads as active up to that date and
-   greys itself out from that day on, on reload, with no rebuild needed. So for a
-   consequence whose last restricted day is the 6th, write the 7th.
-   `active: false` marks one on the list but not in force. The Monday run turns a lapsed
-   `until` into `active: false` unless it has been extended by then. ---- */
+/* ---- Consequences, with the full history of when each one applied.
+   Every consequence carries a `spells` list, one entry per stretch it has run for:
+     { from: "YYYY-MM-DD", until: "YYYY-MM-DD" }
+   `from` is its first restricted day. `until` is the day it LIFTS, so a stretch whose
+   last restricted day is the 6th carries until: "2026-12-07". Leave `until` off for one
+   running with no end date set.
+   The LAST spell decides the card: a future `until` reads "Active until <date>" in red,
+   and from that date on the page greys it to "Lifted <date>" by itself on reload. An
+   empty `spells` list reads "Inactive".
+   To re-apply a consequence, APPEND a new spell. Never edit or remove a closed one:
+   the History tab is built from this list and is the record. ---- */
 const CONSEQUENCES = [
-  { icon: "moon",   title: "No overnights",          desc: "No overnight stays away from home.",  until: "2026-12-06" },
-  { icon: "lift",   title: "No unofficial workouts", desc: "No unofficial or personal workouts.", active: false },
-  { icon: "car",    title: "No driving time",        desc: "No practice driving hours logged.",   until: "2026-12-01" },
-  { icon: "stairs", title: "Phone and computer",     desc: "Both live upstairs.",                 active: false },
-  { icon: "screen", title: "No screen time",         desc: "Includes Instagram and texting.",     active: false },
-  { icon: "ball",   title: "Basketball suspension",  desc: "Suspended from the team.",            active: false }
+  { icon: "moon",   title: "No overnights",          desc: "No overnight stays away from home.",
+    spells: [{ from: "2026-11-30", until: "2026-12-06" }] },
+  { icon: "lift",   title: "No unofficial workouts", desc: "No unofficial or personal workouts.",
+    spells: [] },
+  { icon: "car",    title: "No driving time",        desc: "No practice driving hours logged.",
+    spells: [{ from: "2026-11-30", until: "2026-12-01" }] },
+  { icon: "stairs", title: "Phone and computer",     desc: "Both live upstairs.",
+    spells: [] },
+  { icon: "screen", title: "No screen time",         desc: "Includes Instagram and texting.",
+    spells: [] },
+  { icon: "ball",   title: "Basketball suspension",  desc: "Suspended from the team.",
+    spells: [] }
 ];
 
 const CONS_ICONS = {
@@ -1352,16 +1397,39 @@ qbar.addEventListener("keydown", e => {
 });
 
 /* ---------------- active consequences ---------------- */
+const consDate  = iso => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
+const consToday = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
+const consShort = iso => consDate(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+/* A spell is live while today is before its lift date, or while it has no lift date. */
+function spellLive(sp) {
+  if (!sp.until) return true;
+  return consToday() < consDate(sp.until);
+}
+
+function spellDays(sp) {
+  if (!sp.from) return null;
+  const end = sp.until ? consDate(sp.until) : consToday();
+  const n = Math.round((end - consDate(sp.from)) / 86400000);
+  return n >= 0 ? n : null;
+}
+
+function spellRange(sp) {
+  if (!sp.from) return sp.until ? "to " + prettyDate(sp.until) : "dates not recorded";
+  if (!sp.until) return prettyDate(sp.from) + " \u2013 ongoing";
+  return sp.from.slice(0, 4) === sp.until.slice(0, 4)
+    ? consShort(sp.from) + " \u2013 " + consShort(sp.until) + ", " + sp.until.slice(0, 4)
+    : prettyDate(sp.from) + " \u2013 " + prettyDate(sp.until);
+}
+
 function consStatus(c) {
-  if (c.active === false) return { label: "Inactive", on: false };
-  if (!c.until) return { label: "Active", on: true };
-  const [y, m, d] = c.until.split("-").map(Number);
-  const lifts = new Date(y, m - 1, d);
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const short = lifts.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  return today < lifts
-    ? { label: "Active until " + short, on: true }
-    : { label: "Lifted " + short, on: false };
+  const sp = c.spells || [];
+  if (!sp.length) return { label: "Inactive", on: false };
+  const last = sp[sp.length - 1];
+  if (!last.until) return { label: "Active, no end date", on: true };
+  return spellLive(last)
+    ? { label: "Active until " + consShort(last.until), on: true }
+    : { label: "Lifted " + consShort(last.until), on: false };
 }
 
 function renderConsequences() {
@@ -1386,16 +1454,89 @@ function renderConsequences() {
       '<p class="cons-state">' + st.label + '</p>';
     grid.appendChild(card);
   });
-  const note = document.getElementById("cons-note");
-  if (note) {
-    note.textContent = live
-      ? live + (live === 1 ? " consequence is" : " consequences are") +
-        " in force right now. The rest stay listed so the whole set is in one place."
-      : "Nothing is in force right now. The whole set stays listed here.";
-  }
+  CONS_LIVE = live;
+  renderConsHistory();
+  consNote();
 }
 
+function renderConsHistory() {
+  const body = document.getElementById("cons-hist-body");
+  if (!body) return;
+  body.textContent = "";
+  const rows = [];
+  CONSEQUENCES.forEach(c => (c.spells || []).forEach(sp => rows.push({ c: c, sp: sp })));
+  rows.sort((a, b) => String(b.sp.from || "").localeCompare(String(a.sp.from || "")));
+  CONS_SPELLS = rows.length;
+  if (!rows.length) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = '<td colspan="4" class="thin">No consequence has been recorded yet.</td>';
+    body.appendChild(tr);
+    return;
+  }
+  rows.forEach(r => {
+    const on = spellLive(r.sp);
+    const days = spellDays(r.sp);
+    const tr = document.createElement("tr");
+    if (!on) tr.className = "cons-done";
+    tr.innerHTML =
+      '<td><span class="cons-hist-name">' + r.c.title + '</span>' +
+        '<span class="cons-hist-sub">' + r.c.desc + '</span></td>' +
+      '<td>' + spellRange(r.sp) + '</td>' +
+      '<td class="num">' + (days === null ? "\u2014" : days + (r.sp.until ? "" : " so far")) + '</td>' +
+      '<td><span class="cons-pill ' + (on ? "on" : "off") + '">' + (on ? "Active" : "Lifted") + '</span></td>';
+    body.appendChild(tr);
+  });
+}
+
+function consNote() {
+  const note = document.getElementById("cons-note");
+  if (!note) return;
+  if (CONS_PANE === "history") {
+    note.textContent = CONS_SPELLS
+      ? "Every stretch on record, newest first. A closed row keeps its dates for good."
+      : "Nothing has been recorded yet, so there is no history to show.";
+    return;
+  }
+  note.textContent = CONS_LIVE
+    ? CONS_LIVE + (CONS_LIVE === 1 ? " consequence is" : " consequences are") +
+      " in force right now. The rest stay listed so the whole set is in one place."
+    : "Nothing is in force right now. The whole set stays listed here.";
+}
+
+function selectConsPane(name) {
+  CONS_PANE = name;
+  const tabs = document.getElementById("cons-tabs");
+  if (tabs) {
+    Array.from(tabs.children).forEach(b => {
+      const on = b.dataset.pane === name;
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+    });
+  }
+  const cur = document.getElementById("cons-pane-current");
+  const his = document.getElementById("cons-pane-history");
+  if (cur) cur.hidden = name !== "current";
+  if (his) his.hidden = name !== "history";
+  consNote();
+}
+
+let CONS_PANE = "current", CONS_LIVE = 0, CONS_SPELLS = 0;
+
 renderConsequences();
+(function wireConsTabs() {
+  const tabs = document.getElementById("cons-tabs");
+  if (!tabs) return;
+  Array.from(tabs.children).forEach(b =>
+    b.addEventListener("click", () => selectConsPane(b.dataset.pane)));
+  tabs.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const next = CONS_PANE === "current" ? "history" : "current";
+    selectConsPane(next);
+    tabs.querySelector('[data-pane="' + next + '"]').focus();
+  });
+  selectConsPane("current");
+})();
 
 select(activeQ);
 drawElig();
