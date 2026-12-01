@@ -283,6 +283,40 @@ td.num, th.num { font-family: var(--mono); font-variant-numeric: tabular-nums; f
 .risk { color: var(--critical); font-weight: 600; }
 .breach { color: var(--gr-df); font-weight: 700; }
 
+/* ---------- active consequences ---------- */
+.cons-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.cons-card {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  padding: 16px 16px 14px;
+  box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.cons-card.is-on  { border-color: var(--gr-df); }
+.cons-card.is-off { background: var(--surface-sunk); box-shadow: none; }
+.cons-head { display: flex; align-items: center; gap: 10px; }
+.cons-icon { flex: 0 0 auto; width: 24px; height: 24px; color: var(--gr-df); }
+.cons-card.is-off .cons-icon { color: var(--ink-muted); }
+.cons-icon svg { width: 24px; height: 24px; display: block; }
+.cons-card .cons-slash-bg { stroke: var(--surface); }
+.cons-card.is-off .cons-slash-bg { stroke: var(--surface-sunk); }
+.cons-card h3 {
+  font-family: var(--sans); font-size: 14.5px; font-weight: 600;
+  margin: 0; line-height: 1.25; letter-spacing: -0.005em;
+}
+.cons-card.is-off h3 { color: var(--ink-2); }
+.cons-desc { margin: 0; font-size: 13px; color: var(--ink-2); flex: 1 1 auto; }
+.cons-card.is-off .cons-desc { color: var(--ink-muted); }
+.cons-state {
+  margin: 0; font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+  letter-spacing: 0.02em; text-transform: uppercase;
+}
+.cons-card.is-on  .cons-state { color: var(--gr-df); }
+.cons-card.is-off .cons-state { color: var(--ink-muted); }
+@media (max-width: 860px) { .cons-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .cons-grid { grid-template-columns: 1fr; } }
+
 /* ---------- charts ---------- */
 .card {
   background: var(--surface);
@@ -518,7 +552,13 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
   </section>
 
   <section>
-    <h2 class="sec">Driving hours toward eligibility</h2>
+    <h2 class="sec">Active consequences</h2>
+    <p class="sec-note" id="cons-note"></p>
+    <div class="cons-grid" id="cons-grid"></div>
+  </section>
+
+  <section>
+    <h2 class="sec">Weekly Driving Log</h2>
     <p class="sec-note">Eligibility needs both the daytime and the nighttime requirement met, so whichever one finishes later is what sets the date. The figures come from the Driving Time form log.</p>
     <div class="tiles">
       <div class="tile">
@@ -633,6 +673,27 @@ const FINALS = [
   { q: 1, settled: "2026-10-23", source: "Quarter 1 report card",
     pct: { hist: 93, lit: 93, rhet: 86, alg: 73, chem: 84, span: 70, sptmd: 97 } }
 ];
+
+/* ---- Active consequences. Edit this list as they change.
+   `through` is the LAST day it applies, and the card goes quiet by itself after that.
+   `active: false` marks one that is on the list but not in force. ---- */
+const CONSEQUENCES = [
+  { icon: "moon",   title: "No overnights",          desc: "No overnight stays away from home.",  through: "2026-12-06" },
+  { icon: "lift",   title: "No unofficial workouts", desc: "No unofficial or personal workouts.", active: false },
+  { icon: "car",    title: "No driving time",        desc: "No practice driving hours logged.",   through: "2026-12-01" },
+  { icon: "stairs", title: "Phone and computer",     desc: "Both live upstairs.",                 active: false },
+  { icon: "screen", title: "No screen time",         desc: "Includes Instagram and texting.",     active: false },
+  { icon: "ball",   title: "Basketball suspension",  desc: "Suspended from the team.",            active: false }
+];
+
+const CONS_ICONS = {
+  moon:   { d: '<path d="M20 14.6A8.6 8.6 0 1 1 9.4 4a7 7 0 0 0 10.6 10.6Z"/>', slash: true },
+  lift:   { d: '<path d="M3 9.5v5M6 7v10M18 7v10M21 9.5v5M6 12h12"/>', slash: true },
+  car:    { d: '<path d="M5 16.5h14v-3.2l-1.6-4.3a2 2 0 0 0-1.9-1.3h-7a2 2 0 0 0-1.9 1.3L5 13.3Z"/><path d="M8 16.5v1.7M16 16.5v1.7"/>', slash: true },
+  stairs: { d: '<path d="M3 19.5h4.5V15H12v-4.5h4.5V6H21"/>', slash: false },
+  screen: { d: '<rect x="3" y="5" width="18" height="11.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/>', slash: true },
+  ball:   { d: '<circle cx="12" cy="12" r="8.6"/><path d="M12 3.4v17.2M3.4 12h17.2M5.9 5.9c3.4 3.4 3.4 8.8 0 12.2M18.1 5.9c-3.4 3.4-3.4 8.8 0 12.2"/>', slash: true }
+};
 
 /* ---- driving ledger. Source: the "Driving Time (Responses)" form sheet. ---- */
 const DRIVE_START  = "2026-02-23";   // first ledger entry
@@ -1286,6 +1347,52 @@ qbar.addEventListener("keydown", e => {
   select(next);
   qbar.querySelector('[data-q="' + next + '"]').focus();
 });
+
+/* ---------------- active consequences ---------------- */
+function consStatus(c) {
+  if (c.active === false) return { label: "Inactive", on: false };
+  if (!c.through) return { label: "Active", on: true };
+  const [y, m, d] = c.through.split("-").map(Number);
+  const end = new Date(y, m - 1, d);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const short = end.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return end >= today
+    ? { label: "Active through " + short, on: true }
+    : { label: "Ended " + short, on: false };
+}
+
+function renderConsequences() {
+  const grid = document.getElementById("cons-grid");
+  if (!grid) return;
+  grid.textContent = "";
+  let live = 0;
+  CONSEQUENCES.forEach(c => {
+    const st = consStatus(c);
+    if (st.on) live++;
+    const ic = CONS_ICONS[c.icon] || { d: "", slash: false };
+    const card = document.createElement("div");
+    card.className = "cons-card " + (st.on ? "is-on" : "is-off");
+    card.innerHTML =
+      '<div class="cons-head"><span class="cons-icon">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ic.d +
+        (ic.slash ? '<path class="cons-slash-bg" d="M4.6 19.4 19.4 4.6" stroke-width="4"/>' +
+                    '<path d="M4.6 19.4 19.4 4.6"/>' : '') +
+        '</svg></span><h3>' + c.title + '</h3></div>' +
+      '<p class="cons-desc">' + c.desc + '</p>' +
+      '<p class="cons-state">' + st.label + '</p>';
+    grid.appendChild(card);
+  });
+  const note = document.getElementById("cons-note");
+  if (note) {
+    note.textContent = live
+      ? live + (live === 1 ? " consequence is" : " consequences are") +
+        " in force right now. The rest stay listed so the whole set is in one place."
+      : "Nothing is in force right now. The whole set stays listed here.";
+  }
+}
+
+renderConsequences();
 
 select(activeQ);
 drawElig();
