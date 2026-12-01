@@ -675,12 +675,15 @@ const FINALS = [
 ];
 
 /* ---- Active consequences. Edit this list as they change.
-   `through` is the LAST day it applies, and the card goes quiet by itself after that.
-   `active: false` marks one that is on the list but not in force. ---- */
+   `until` is the day the consequence LIFTS. A card reads as active up to that date and
+   greys itself out from that day on, on reload, with no rebuild needed. So for a
+   consequence whose last restricted day is the 6th, write the 7th.
+   `active: false` marks one on the list but not in force. The Monday run turns a lapsed
+   `until` into `active: false` unless it has been extended by then. ---- */
 const CONSEQUENCES = [
-  { icon: "moon",   title: "No overnights",          desc: "No overnight stays away from home.",  through: "2026-12-06" },
+  { icon: "moon",   title: "No overnights",          desc: "No overnight stays away from home.",  until: "2026-12-06" },
   { icon: "lift",   title: "No unofficial workouts", desc: "No unofficial or personal workouts.", active: false },
-  { icon: "car",    title: "No driving time",        desc: "No practice driving hours logged.",   through: "2026-12-01" },
+  { icon: "car",    title: "No driving time",        desc: "No practice driving hours logged.",   until: "2026-12-01" },
   { icon: "stairs", title: "Phone and computer",     desc: "Both live upstairs.",                 active: false },
   { icon: "screen", title: "No screen time",         desc: "Includes Instagram and texting.",     active: false },
   { icon: "ball",   title: "Basketball suspension",  desc: "Suspended from the team.",            active: false }
@@ -1351,14 +1354,14 @@ qbar.addEventListener("keydown", e => {
 /* ---------------- active consequences ---------------- */
 function consStatus(c) {
   if (c.active === false) return { label: "Inactive", on: false };
-  if (!c.through) return { label: "Active", on: true };
-  const [y, m, d] = c.through.split("-").map(Number);
-  const end = new Date(y, m - 1, d);
+  if (!c.until) return { label: "Active", on: true };
+  const [y, m, d] = c.until.split("-").map(Number);
+  const lifts = new Date(y, m - 1, d);
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  const short = end.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  return end >= today
-    ? { label: "Active through " + short, on: true }
-    : { label: "Ended " + short, on: false };
+  const short = lifts.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return today < lifts
+    ? { label: "Active until " + short, on: true }
+    : { label: "Lifted " + short, on: false };
 }
 
 function renderConsequences() {
