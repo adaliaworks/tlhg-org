@@ -383,6 +383,8 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .meter-ahead  { background: color-mix(in oklab, var(--good) 16%, var(--surface)); }
 .meter-ahead  span { background: var(--good); }
 .tile-value-date { font-family: var(--sans); font-weight: 600; font-size: 27px; letter-spacing: -0.015em; }
+.tile-total .tile-value { font-size: 42px; }
+.tile-total .tile-label { color: var(--navy); }
 .chart-title { margin: 0 0 14px; font-size: 12.5px; color: var(--ink-2); max-width: 70ch; }
 
 @media (max-width: 720px) {
@@ -594,6 +596,12 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
   <section>
     <h2 class="sec">Weekly Driving Log</h2>
     <p class="sec-note">Eligibility needs both the daytime and the nighttime requirement met, so whichever one finishes later is what sets the date. The figures come from the Driving Time form log.</p>
+    <div class="tile tile-total">
+      <p class="tile-label">Total minutes logged</p>
+      <p class="tile-value" id="d-total"></p>
+      <div class="meter" id="meter-total"><span></span></div>
+      <p class="tile-note" id="d-total-note"></p>
+    </div>
     <div class="tiles">
       <div class="tile">
         <p class="tile-label">Eligible at current pace</p>
@@ -750,7 +758,10 @@ const CONS_ICONS = {
 /* ---- driving ledger. Source: the "Driving Time (Responses)" form sheet. ---- */
 const DRIVE_START  = "2026-02-23";   // first ledger entry
 const DRIVE_TARGET = "2026-11-23";   // the date the ledger counts down to
-const DRIVE_GOAL   = { day: 3000, night: 600 };
+/* North Carolina asks for 60 hours of supervised driving in all, which is 3,600 minutes,
+   with at least 10 of those hours (600 minutes) after dark. The day and night figures below
+   split that total the way the Driving Time form log tracks it. */
+const DRIVE_GOAL   = { day: 3000, night: 600, total: 3600 };
 
 /* Cumulative minutes as of each week. Add a row each week and republish. */
 const DRIVING = [
@@ -857,6 +868,26 @@ document.getElementById("d-date-note").textContent = dcur.onTime
   ? "That clears the " + prettyD(dnum(DRIVE_TARGET)) + " target with " + Math.abs(dcur.lateDays) + " days to spare."
   : dcur.lateDays + " days past the " + prettyD(dnum(DRIVE_TARGET)) + " target. The " +
     (dcur.binds === "day" ? "daytime" : "nighttime") + " requirement is what sets this date.";
+
+/* The headline total: day and night together against North Carolina's 60 hours. */
+(function renderTotal() {
+  const have = dcur.day + dcur.night, goal = DRIVE_GOAL.total;
+  const left = Math.max(goal - have, 0);
+  document.getElementById("d-total").textContent =
+    have.toLocaleString() + " / " + goal.toLocaleString();
+  const m = document.getElementById("meter-total");
+  m.className = "meter " + (left ? "meter-behind" : "meter-ahead");
+  m.firstElementChild.style.width = Math.min(100, (have / goal) * 100).toFixed(1) + "%";
+  m.setAttribute("role", "progressbar");
+  m.setAttribute("aria-valuemin", "0");
+  m.setAttribute("aria-valuemax", String(goal));
+  m.setAttribute("aria-valuenow", String(have));
+  m.setAttribute("aria-label", "Total supervised minutes logged of " + goal);
+  document.getElementById("d-total-note").textContent = left
+    ? left.toLocaleString() + " minutes to go. North Carolina asks for 60 hours in all, which is "
+      + goal.toLocaleString() + " minutes, and at least 10 of those hours after dark."
+    : "The 60 hour total is met. North Carolina also asks that at least 10 of those hours fall after dark.";
+})();
 
 [["day", "Daytime"], ["night", "Nighttime"]].forEach(([k, name]) => {
   const have = dcur[k], goal = DRIVE_GOAL[k];
