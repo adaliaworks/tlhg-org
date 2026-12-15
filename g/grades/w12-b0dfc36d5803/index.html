@@ -883,8 +883,15 @@ document.getElementById("d-date-note").textContent = dcur.onTime
   m.setAttribute("aria-valuemax", String(goal));
   m.setAttribute("aria-valuenow", String(have));
   m.setAttribute("aria-label", "Total supervised minutes logged of " + goal);
+  const hm = m => {
+    const h = Math.floor(m / 60), r = m % 60;
+    const hp = h + (h === 1 ? " hour" : " hours");
+    const rp = r + (r === 1 ? " minute" : " minutes");
+    return h ? (r ? hp + " and " + rp : hp) : rp;
+  };
   document.getElementById("d-total-note").textContent = left
-    ? left.toLocaleString() + " minutes to go. North Carolina asks for 60 hours in all, which is "
+    ? left.toLocaleString() + " minutes to go, which is " + hm(left)
+      + ". North Carolina asks for 60 hours in all, which is "
       + goal.toLocaleString() + " minutes, and at least 10 of those hours after dark."
     : "The 60 hour total is met. North Carolina also asks that at least 10 of those hours fall after dark.";
 })();
