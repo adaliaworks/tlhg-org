@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trey's Perfect Manhattan</title>
+<meta name="description" content="Trey's Perfect Manhattan, a freezer-batched recipe that scales to any number of servings, any bottle size, or whatever you have on hand.">
+<meta name="robots" content="noindex">
+<style>
+:root{
+  --ink:#1D1801; --ink-soft:#5a5340; --ink-faint:#8d8672;
+  --paper:#FFFFFF; --card:#FFFFFF; --rule:#e2ded1; --tint:#f6f4ec;
+  --accent:#8a2f25;
+  --radius:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --ink:#f2eee2; --ink-soft:#b9b3a1; --ink-faint:#8b8574;
+    --paper:#14130f; --card:#1e1c16; --rule:#332f25; --tint:#1b1913;
+    --accent:#e08b7c;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:Helvetica,"Helvetica Neue",sans-serif;
+  color:var(--ink); background:var(--paper);
+  -webkit-font-smoothing:antialiased; line-height:1.5;
+}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:640px;margin:0 auto;padding:0 18px}
+header{padding:34px 0 6px}
+.brand{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+.brand a{color:inherit;text-decoration:none}
+h1{font-size:34px;line-height:1.12;letter-spacing:-.02em;margin:8px 0 10px}
+h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);font-weight:bold;margin:34px 0 10px}
+p{margin:0 0 14px}
+.lede{color:var(--ink-soft);max-width:54ch}
+
+.scaler{background:var(--tint);border:1px solid var(--rule);border-radius:var(--radius);padding:16px;margin-top:22px}
+.modes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.modes button{
+  flex:1 1 auto;border:1px solid var(--rule);background:var(--card);
+  border-radius:999px;padding:9px 14px;font-size:15px;white-space:nowrap;
+}
+.modes button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:bold}
+.fields{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.fields input,.fields select{
+  border:1px solid var(--rule);background:var(--card);border-radius:10px;
+  padding:11px 12px;font-size:18px;min-width:0;
+}
+.fields input{flex:1 1 110px;width:110px;font-weight:bold;font-variant-numeric:tabular-nums}
+.fields select{flex:0 1 auto;max-width:100%}
+.fields select.wide{flex:1 1 100%}
+.fields .unitlabel{align-self:center;color:var(--ink-soft);font-size:16px}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.presets button{border:0;background:none;padding:4px 8px 4px 0;color:var(--ink-soft);font-size:14px;text-decoration:underline}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.summary{display:flex;gap:22px;flex-wrap:wrap;margin:22px 0 4px;align-items:baseline}
+.summary div{font-size:14px;color:var(--ink-soft)}
+.summary b{display:block;font-size:24px;color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.unit-toggle{margin-left:auto;display:flex;border:1px solid var(--rule);border-radius:999px;overflow:hidden;align-self:center}
+.unit-toggle button{border:0;background:var(--card);padding:6px 14px;font-size:14px}
+.unit-toggle button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:bold}
+
+table{width:100%;border-collapse:collapse;margin-top:6px}
+td{padding:13px 0;border-top:1px solid var(--rule);vertical-align:baseline}
+tr:last-child td{border-bottom:1px solid var(--rule)}
+td.amt{font-size:20px;font-weight:bold;white-space:nowrap;padding-right:16px;width:1%;font-variant-numeric:tabular-nums}
+td.amt small{font-size:14px;font-weight:normal;color:var(--ink-soft)}
+td.name{font-size:17px}
+td.name span{display:block;font-size:13.5px;color:var(--ink-faint)}
+.note{font-size:13.5px;color:var(--ink-faint);margin-top:10px}
+
+ol.method{list-style:none;counter-reset:step;padding:0;margin:0}
+ol.method li{counter-increment:step;position:relative;padding:12px 0 12px 44px;border-top:1px solid var(--rule)}
+ol.method li:last-child{border-bottom:1px solid var(--rule)}
+ol.method li::before{
+  content:counter(step);position:absolute;left:0;top:12px;width:28px;height:28px;border-radius:50%;
+  border:1px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:bold;
+}
+ol.method li.key{font-weight:bold}
+ol.method li.key::before{background:var(--ink);color:var(--paper)}
+ol.method li span{display:block;font-weight:normal;font-size:14.5px;color:var(--ink-soft)}
+footer{padding:36px 0 44px;font-size:13px;color:var(--ink-faint)}
+footer a{color:inherit}
+@media print{
+  .scaler,.unit-toggle,footer{display:none}
+  body{color:#000;background:#fff}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brand"><a href="/t/">Trey</a> &middot; Recipes</div>
+  <h1>Trey's Perfect Manhattan</h1>
+  <p class="lede">Bourbon, sweet and dry vermouth in equal measure, a little Luxardo, and two kinds of bitters. I batch it, keep it in the freezer, and pour it straight into a frozen glass.</p>
+</header>
+
+<section class="scaler" aria-label="Scale the recipe">
+  <div class="modes" role="group" aria-label="Scale by">
+    <button type="button" data-mode="servings" aria-pressed="true">Servings</button>
+    <button type="button" data-mode="volume" aria-pressed="false">Total volume</button>
+    <button type="button" data-mode="ingredient" aria-pressed="false">One ingredient</button>
+  </div>
+  <div class="fields">
+    <select id="ing" class="wide" aria-label="Ingredient" hidden></select>
+    <input id="qty" type="number" inputmode="decimal" min="0" step="any" value="2" aria-label="Amount">
+    <select id="unit" aria-label="Unit" hidden></select>
+    <span id="unitlabel" class="unitlabel">servings</span>
+  </div>
+  <div class="presets" aria-label="Common sizes">
+    <button type="button" data-preset="servings:1">1 drink</button>
+    <button type="button" data-preset="servings:2">2 drinks</button>
+    <button type="button" data-preset="volume:750:ml">750 ml bottle</button>
+    <button type="button" data-preset="volume:1:l">1 L bottle</button>
+    <button type="button" data-preset="volume:1.75:l">1.75 L bottle</button>
+  </div>
+</section>
+
+<div class="summary" aria-live="polite">
+  <div><b id="outServings">2</b>servings</div>
+  <div><b id="outVolume">237 ml</b>total volume</div>
+  <div class="unit-toggle" role="group" aria-label="Show amounts in">
+    <button type="button" data-show="ml" aria-pressed="true">ml</button>
+    <button type="button" data-show="oz" aria-pressed="false">oz</button>
+  </div>
+</div>
+
+<h2>Ingredients</h2>
+<table id="ingredients"><tbody></tbody></table>
+<p class="note" id="note"></p>
+
+<h2>Method</h2>
+<ol class="method">
+  <li>Measure everything into a bottle or pitcher that seals.<span>Leave the ice out. The freezer does the chilling, and nothing waters the drink down.</span></li>
+  <li>Seal it and turn it over several times to combine.</li>
+  <li class="key">Store the batch in the freezer for at least 12 hours.<span>Longer is fine. It keeps there, ready to pour, for as long as it lasts.</span></li>
+  <li>Put the cocktail glasses in the freezer too.<span>Give them at least 30 minutes so they come out frosted.</span></li>
+  <li class="key">Pour <span id="pour" style="display:inline;font-weight:bold;font-size:inherit;color:inherit">about 4 oz</span> per drink into a frozen cocktail glass and garnish with a Luxardo cherry.</li>
+</ol>
+
+<footer>
+  <a href="/t/">tlhg.org/t</a>
+</footer>
+
+</div>
+
+<script>
+(function(){
+  var ML_PER_OZ = 29.5735, ML_PER_DASH = 0.8;
+
+  // Amounts for ONE serving. Orange bitters run at half the Angostura.
+  var ING = [
+    {id:'bourbon', name:'Evan Williams Black Label', sub:'bourbon', ml:75},
+    {id:'sweet',   name:'Sweet vermouth', sub:'Dolin or better', ml:17.5},
+    {id:'dry',     name:'Dry vermouth', sub:'Dolin or better', ml:17.5},
+    {id:'luxardo', name:'Luxardo or Luxardo cherry juice', sub:'', ml:6},
+    {id:'ango',    name:'Angostura bitters', sub:'', dashes:2},
+    {id:'orange',  name:'Orange bitters', sub:'half the Angostura', dashes:1}
+  ];
+  var PER_SERVING_ML = ING.reduce(function(t,i){
+    return t + (i.ml != null ? i.ml : i.dashes * ML_PER_DASH);
+  }, 0);
+
+  var state = {mode:'servings', qty:2, unit:'ml', ing:'bourbon', show:'ml'};
+
+  var $ = function(id){ return document.getElementById(id); };
+  var qty = $('qty'), unit = $('unit'), ingSel = $('ing'), unitLabel = $('unitlabel');
+
+  ING.forEach(function(i){
+    var o = document.createElement('option');
+    o.value = i.id; o.textContent = i.name; ingSel.appendChild(o);
+  });
+
+  function byId(id){ return ING.filter(function(i){ return i.id === id; })[0]; }
+  function toMl(v, u){ return u === 'l' ? v * 1000 : u === 'oz' ? v * ML_PER_OZ : v; }
+
+  function setUnits(list, keep){
+    unit.innerHTML = '';
+    list.forEach(function(u){
+      var o = document.createElement('option');
+      o.value = u[0]; o.textContent = u[1]; unit.appendChild(o);
+    });
+    var ok = list.some(function(u){ return u[0] === keep; });
+    unit.value = ok ? keep : list[0][0];
+    state.unit = unit.value;
+  }
+
+  function syncControls(){
+    Array.prototype.forEach.call(document.querySelectorAll('.modes button'), function(b){
+      b.setAttribute('aria-pressed', b.dataset.mode === state.mode);
+    });
+    ingSel.hidden = state.mode !== 'ingredient';
+    if (state.mode === 'servings'){
+      unit.hidden = true; unitLabel.hidden = false;
+    } else if (state.mode === 'volume'){
+      setUnits([['ml','ml'],['l','liters'],['oz','oz']], state.unit);
+      unit.hidden = false; unitLabel.hidden = true;
+    } else {
+      ingSel.value = state.ing;
+      if (byId(state.ing).dashes != null){
+        setUnits([['dash','dashes']], 'dash');
+      } else {
+        setUnits([['ml','ml'],['l','liters'],['oz','oz']], state.unit);
+      }
+      unit.hidden = false; unitLabel.hidden = true;
+    }
+    if (document.activeElement !== qty) qty.value = state.qty;
+  }
+
+  function servings(){
+    var q = state.qty;
+    if (!(q > 0)) return 0;
+    if (state.mode === 'servings') return q;
+    if (state.mode === 'volume') return toMl(q, state.unit) / PER_SERVING_ML;
+    var i = byId(state.ing);
+    return i.dashes != null ? q / i.dashes : toMl(q, state.unit) / i.ml;
+  }
+
+  function trim(n, d){ return String(+n.toFixed(d)); }
+  function comma(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  function fmtMl(ml){
+    if (ml >= 20) return comma(Math.round(ml)) + ' <small>ml</small>';
+    return trim(Math.round(ml * 2) / 2, 1) + ' <small>ml</small>';
+  }
+  var FRAC = {0:'', 1:'¼', 2:'½', 3:'¾'};
+  function fmtOz(ml){
+    var q = Math.round(ml / ML_PER_OZ * 4);
+    if (q === 0 && ml > 0) return '⅛ <small>oz</small>';
+    var whole = Math.floor(q / 4), f = FRAC[q % 4];
+    var s = (whole ? comma(whole) : '') + (whole && f ? ' ' : '') + f;
+    return (s || '0') + ' <small>oz</small>';
+  }
+  function fmtVol(ml){ return state.show === 'oz' ? fmtOz(ml) : fmtMl(ml); }
+  function fmtDash(d){
+    var r = Math.round(d * 2) / 2;
+    if (d >= 10) r = Math.round(d);
+    var s = r === 0.5 ? '½' : (r % 1 ? Math.floor(r) + ' ½' : comma(r));
+    return s + ' <small>' + (r <= 1 ? 'dash' : 'dashes') + '</small>';
+  }
+  function plain(html){ return html.replace(/<[^>]+>/g, ''); }
+
+  function render(){
+    var s = servings();
+    var tbody = document.querySelector('#ingredients tbody');
+    tbody.innerHTML = '';
+    var bittersMl = 0;
+    ING.forEach(function(i){
+      var tr = document.createElement('tr');
+      var amt, sub = i.sub;
+      if (i.dashes != null){
+        var d = i.dashes * s;
+        bittersMl += d * ML_PER_DASH;
+        amt = fmtDash(d);
+        if (d >= 12) sub = (sub ? sub + ' · ' : '') + 'about ' + plain(fmtVol(d * ML_PER_DASH));
+      } else {
+        amt = fmtVol(i.ml * s);
+      }
+      tr.innerHTML = '<td class="amt">' + amt + '</td><td class="name">' + i.name +
+        (sub ? '<span>' + sub + '</span>' : '') + '</td>';
+      tbody.appendChild(tr);
+    });
+
+    var sv = Math.round(s * 10) / 10;
+    $('outServings').textContent = s >= 100 ? comma(Math.round(s)) : trim(sv, 1);
+    var total = PER_SERVING_ML * s;
+    $('outVolume').textContent = (state.show === 'ml' && total >= 1000)
+      ? trim(total / 1000, 2) + ' L' : plain(fmtVol(total));
+    $('pour').textContent = 'about ' + plain(fmtVol(PER_SERVING_ML));
+    $('note').textContent = s > 0
+      ? 'Total volume counts the bitters at ' + ML_PER_DASH + ' ml per dash.'
+      : 'Enter an amount above to scale the recipe.';
+
+    Array.prototype.forEach.call(document.querySelectorAll('.unit-toggle button'), function(b){
+      b.setAttribute('aria-pressed', b.dataset.show === state.show);
+    });
+    saveHash();
+  }
+
+  function saveHash(){
+    var h = state.mode === 'servings' ? 'servings=' + state.qty
+      : state.mode === 'volume' ? 'volume=' + state.qty + state.unit
+      : state.ing + '=' + state.qty + state.unit;
+    if (state.show === 'oz') h += '&show=oz';
+    try { history.replaceState(null, '', '#' + h); } catch(e){}
+  }
+
+  function loadHash(){
+    var h = location.hash.replace(/^#/, '');
+    if (!h) return;
+    h.split('&').forEach(function(pair){
+      var kv = pair.split('='), k = kv[0], v = kv[1] || '';
+      if (k === 'show'){ if (v === 'oz' || v === 'ml') state.show = v; return; }
+      var m = /^([0-9]*\.?[0-9]+)(ml|l|oz|dash)?$/.exec(v);
+      if (!m) return;
+      var n = parseFloat(m[1]);
+      if (k === 'servings'){ state.mode = 'servings'; state.qty = n; }
+      else if (k === 'volume'){ state.mode = 'volume'; state.qty = n; state.unit = m[2] || 'ml'; }
+      else if (byId(k)){ state.mode = 'ingredient'; state.ing = k; state.qty = n; state.unit = m[2] || 'ml'; }
+    });
+  }
+
+  document.querySelector('.modes').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    var keep = servings();
+    state.mode = b.dataset.mode;
+    // Carry the current batch size across so switching modes shows the same recipe.
+    if (keep > 0){
+      if (state.mode === 'servings') state.qty = +keep.toFixed(1);
+      else if (state.mode === 'volume'){ state.unit = 'ml'; state.qty = Math.round(keep * PER_SERVING_ML); }
+      else {
+        var i = byId(state.ing);
+        if (i.dashes != null){ state.unit = 'dash'; state.qty = +(keep * i.dashes).toFixed(1); }
+        else { state.unit = 'ml'; state.qty = Math.round(keep * i.ml); }
+      }
+    }
+    syncControls(); render();
+  });
+  document.querySelector('.presets').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    var p = b.dataset.preset.split(':');
+    state.mode = p[0]; state.qty = parseFloat(p[1]); if (p[2]) state.unit = p[2];
+    syncControls(); render();
+  });
+  document.querySelector('.unit-toggle').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    state.show = b.dataset.show; render();
+  });
+  qty.addEventListener('input', function(){ state.qty = parseFloat(qty.value) || 0; render(); });
+  unit.addEventListener('change', function(){ state.unit = unit.value; render(); });
+  ingSel.addEventListener('change', function(){
+    var keep = servings();
+    state.ing = ingSel.value;
+    var i = byId(state.ing);
+    if (i.dashes != null){ state.unit = 'dash'; state.qty = +(keep * i.dashes).toFixed(1); }
+    else { state.unit = 'ml'; state.qty = Math.round(keep * i.ml); }
+    syncControls(); render();
+  });
+
+  loadHash();
+  syncControls();
+  render();
+})();
+</script>
+<script data-goatcounter="https://tlhg.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
